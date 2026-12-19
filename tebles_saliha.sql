@@ -2,12 +2,6 @@
 -- Kayip Esya Burosu - Tablolar (Saliha)  [v2]
 -- Basvuru (Talep), Teslim
 -- SQL Server (T-SQL)
---
--- CALISTIRMA SIRASI:
---   1) Ilayda  : 01_tables.sql
---   2) Esra    : 01b_tables_esra.sql   (gelene kadar 00_gecici_test.sql)
---   3) Saliha  : bu dosya
--- =====================================================
 
 -- Tekrar calistirmak icin (once Teslim, sonra Basvuru silinir)
 IF OBJECT_ID('Teslim')  IS NOT NULL DROP TABLE Teslim;
