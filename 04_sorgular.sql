@@ -122,7 +122,6 @@ JOIN BulunanEsya e ON e.BulunanEsyaID = b.BulunanEsyaID
 JOIN Personel    p ON p.PersonelID    = t.TeslimEdenPersonelID;
 GO
 
--- =====================================================
 -- BOLUM 6: View ve function'lari dene
 -- =====================================================
 SELECT * FROM vw_BekleyenBasvurular;
@@ -140,8 +139,10 @@ GO
 -- BOLUM 7: Index karsilastirmasi
 -- Basvuru tablosu kucuk oldugu icin 50.000 satirlik GECICI kopya uzerinde denenir.
 -- Sonuclar "Messages" sekmesinde gorunur (logical reads).
+
 -- =====================================================
 IF OBJECT_ID('BasvuruTest') IS NOT NULL DROP TABLE BasvuruTest;
+GO
 
 CREATE TABLE BasvuruTest (
     BasvuruID   INT IDENTITY(1,1) PRIMARY KEY,
@@ -149,8 +150,9 @@ CREATE TABLE BasvuruTest (
     Durum       NVARCHAR(20)  NOT NULL,
     Aciklama    NVARCHAR(200) NOT NULL DEFAULT N'ornek aciklama metni ornek aciklama metni'
 );
+GO
 
--- 50.000 satir: rastgele yerine sayac kullanilir (NEWID/CHOOSE sorunu olmasin)
+-- 50.000 satir (sayac ile; rastgele kullanmiyoruz)
 WITH n AS (
     SELECT TOP (50000) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS i
     FROM sys.all_objects a CROSS JOIN sys.all_objects b
@@ -161,26 +163,31 @@ SELECT i % 997 + 1,
 FROM n;
 GO
 
+-- Kontrol: 50000 donmeli
+SELECT COUNT(*) AS SatirSayisi FROM BasvuruTest;
+GO
+
 SET STATISTICS IO ON;
 
--- 7.1 INDEX'SIZ (tum tabloyu tarar: "clustered index scan")
+-- 1) INDEX'SIZ: tum tabloyu tarar
 SELECT BasvuruID, KullaniciID, Durum
 FROM BasvuruTest
 WHERE Durum = N'Beklemede' AND KullaniciID = 42;
+GO
 
--- 7.2 INDEX olustur
+-- 2) INDEX olustur
 CREATE INDEX IX_BasvuruTest_Durum_Kullanici ON BasvuruTest(Durum, KullaniciID);
 GO
 
--- 7.3 INDEX'LI (index seek: cok daha az okuma)
+-- 3) INDEX'LI: ayni sorgu
 SET STATISTICS IO ON;
 SELECT BasvuruID, KullaniciID, Durum
 FROM BasvuruTest
 WHERE Durum = N'Beklemede' AND KullaniciID = 42;
+GO
 
 SET STATISTICS IO OFF;
 GO
 
--- 7.4 Temizlik
-DROP TABLE BasvuruTest;
-GO
+-- 4) Temizlik (ekran goruntulerini aldiktan SONRA calistir)
+-- DROP TABLE BasvuruTest;
