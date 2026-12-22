@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Kayıp İlanları</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Kayıp İlanları</h1>
+  <div id="mesaj"></div>
+
+  <form id="form">
+    <input type="hidden" id="KayipIlaniID">
+    <label>Kullanıcı <select id="KullaniciID" required></select></label>
+    <label>Kategori <select id="KategoriID" required></select></label>
+    <label>Kayıp Yeri <select id="KayipKonumID" required></select></label>
+    <label>Kayıp Tarihi <input type="date" id="KayipTarihi" required></label>
+    <label class="alt">Başlık <input id="Baslik" maxlength="150" required></label>
+    <label class="alt">Açıklama <textarea id="Aciklama" maxlength="500" rows="2"></textarea></label>
+    <label class="alt">Gizli Detay (sahiplik doğrulaması için) <input id="GizliDetay" maxlength="300"></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="temizle">Temizle</button>
+    </div>
+  </form>
+
+  <div id="tablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+const ALANLAR = ['KayipIlaniID', 'KullaniciID', 'KategoriID', 'KayipKonumID', 'KayipTarihi', 'Baslik', 'Aciklama', 'GizliDetay'];
+
+async function listele() {
+  const satirlar = await api('ilanlar');
+  tabloYaz('tablo', satirlar,
+    [['KayipIlaniID', 'No'], ['Baslik', 'Başlık'], ['KullaniciAdSoyad', 'Kullanıcı'], ['KategoriAdi', 'Kategori'],
+     ['KonumAdi', 'Konum'], ['KayipTarihi', 'Kayıp Tarihi'], ['Durum', 'Durum']],
+    [['Düzenle', duzenle, (s) => s.Durum === 'Acik'],
+     ['Eşleşme', (s) => (location.href = 'eslesme.html?ilan=' + s.KayipIlaniID), (s) => s.Durum === 'Acik'],
+     ['Sil', sil]]);
+}
+
+function duzenle(satir) {
+  formDoldur(satir, ALANLAR);
+  document.getElementById('KullaniciID').disabled = true; // ilan sahibi değiştirilmez
+  window.scrollTo(0, 0);
+}
+
+function sil(satir) {
+  if (!confirm('İlan silinsin mi?')) return;
+  dene(async () => {
+    await api('ilanlar/' + satir.KayipIlaniID, 'DELETE');
+    if (document.getElementById('KayipIlaniID').value == satir.KayipIlaniID) temizle();
+    mesaj('İlan silindi');
+    await listele();
+  });
+}
+
+function temizle() {
+  formTemizle(ALANLAR);
+  document.getElementById('KullaniciID').disabled = false;
+}
+
+document.getElementById('temizle').onclick = temizle;
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const veri = formAl(ALANLAR);
+    if (veri.KayipIlaniID) await api('ilanlar/' + veri.KayipIlaniID, 'PUT', veri);
+    else await api('ilanlar', 'POST', veri);
+    mesaj('Kaydedildi');
+    temizle();
+    await listele();
+  });
+};
+
+dene(async () => {
+  await listeDoldur('KullaniciID', 'lookup/kullanicilar', 'KullaniciID', 'AdSoyad');
+  await listeDoldur('KategoriID', 'lookup/kategoriler', 'KategoriID', 'KategoriAdi');
+  await listeDoldur('KayipKonumID', 'lookup/konumlar', 'KonumID', 'KonumAdi');
+  await listele();
+});
+</script>
+</body>
+</html>

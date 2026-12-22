@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Bulunan Eşyalar</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Bulunan Eşyalar</h1>
+  <div id="mesaj"></div>
+
+  <form id="form">
+    <input type="hidden" id="BulunanEsyaID">
+    <label>Teslim Alan Personel <select id="TeslimAlanPersonelID" required></select></label>
+    <label>Bulan Kullanıcı <select id="BulanKullaniciID"></select></label>
+    <label>Kategori <select id="KategoriID" required></select></label>
+    <label>Bulunduğu Yer <select id="BulunduguKonumID" required></select></label>
+    <label>Raf <select id="RafID"></select></label>
+    <label>Bulunma Tarihi <input type="date" id="BulunmaTarihi" required></label>
+    <label class="alt">Başlık <input id="Baslik" maxlength="150" required></label>
+    <label class="alt">Açıklama <textarea id="Aciklama" maxlength="500" rows="2"></textarea></label>
+    <label class="alt">Gizli Detay (sahiplik doğrulaması için) <input id="GizliDetay" maxlength="300"></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="temizle">Temizle</button>
+    </div>
+  </form>
+
+  <div id="tablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+const ALANLAR = ['BulunanEsyaID', 'TeslimAlanPersonelID', 'BulanKullaniciID', 'KategoriID', 'BulunduguKonumID',
+                 'RafID', 'BulunmaTarihi', 'Baslik', 'Aciklama', 'GizliDetay'];
+
+async function listele() {
+  const satirlar = (await api('esyalar')).map((s) => ({
+    ...s, Raf: s.DepoAdi ? `${s.DepoAdi} / Dolap ${s.DolapNo} - Raf ${s.RafNo}` : ''
+  }));
+  tabloYaz('tablo', satirlar,
+    [['BulunanEsyaID', 'No'], ['Baslik', 'Başlık'], ['KategoriAdi', 'Kategori'], ['KonumAdi', 'Konum'],
+     ['BulunmaTarihi', 'Bulunma'], ['Raf', 'Raf'], ['PersonelAdSoyad', 'Teslim Alan'], ['Durum', 'Durum']],
+    [['Düzenle', duzenle, (s) => s.Durum === 'Depoda'], ['Sil', sil]]);
+}
+
+function duzenle(satir) {
+  formDoldur(satir, ALANLAR);
+  document.getElementById('TeslimAlanPersonelID').disabled = true; // teslim alan personel değişmez
+  window.scrollTo(0, 0);
+}
+
+function sil(satir) {
+  if (!confirm('Eşya silinsin mi?')) return;
+  dene(async () => {
+    await api('esyalar/' + satir.BulunanEsyaID, 'DELETE');
+    if (document.getElementById('BulunanEsyaID').value == satir.BulunanEsyaID) temizle();
+    mesaj('Eşya silindi');
+    await listele();
+  });
+}
+
+function temizle() {
+  formTemizle(ALANLAR);
+  document.getElementById('TeslimAlanPersonelID').disabled = false;
+}
+
+document.getElementById('temizle').onclick = temizle;
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const veri = formAl(ALANLAR);
+    if (veri.BulunanEsyaID) await api('esyalar/' + veri.BulunanEsyaID, 'PUT', veri);
+    else await api('esyalar', 'POST', veri);
+    mesaj('Kaydedildi');
+    temizle();
+    await listele();
+  });
+};
+
+dene(async () => {
+  // Pasif personel/raf düzenleme ekranında boş görünmesin diye ?tumu=1 ve (Pasif) etiketli listeler kullanılır.
+  // Yeni kayıtta pasif personel veya pasif raf/depo seçilirse API net hata mesajı döndürür.
+  await listeDoldur('TeslimAlanPersonelID', 'lookup/personel?tumu=1', 'PersonelID', 'AdSoyad');
+  await listeDoldur('BulanKullaniciID', 'lookup/kullanicilar', 'KullaniciID', 'AdSoyad', '(Yok)');
+  await listeDoldur('KategoriID', 'lookup/kategoriler', 'KategoriID', 'KategoriAdi');
+  await listeDoldur('BulunduguKonumID', 'lookup/konumlar', 'KonumID', 'KonumAdi');
+  await listeDoldur('RafID', 'raflar', 'RafID', 'RafEtiketi', '(Rafsız)');
+  await listele();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Eşleşme Öner</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Eşleşme Önerisi</h1>
+  <div id="mesaj"></div>
+
+  <form id="form">
+    <label>Kayıp İlanı <select id="ilan"></select></label>
+    <label>Kaç gün içinde bulunanlar? <input type="number" id="gun" value="14" min="0" max="365"></label>
+    <div class="alt"><button type="submit">Eşleşme Öner</button></div>
+  </form>
+
+  <div id="tablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+
+async function ilanlariYukle() {
+  const ilanlar = (await api('ilanlar')).filter((i) => i.Durum === 'Acik');
+  const secim = document.getElementById('ilan');
+  secim.innerHTML = '';
+  for (const i of ilanlar) {
+    const o = document.createElement('option');
+    o.value = i.KayipIlaniID;
+    o.textContent = `#${i.KayipIlaniID} - ${i.Baslik} (${i.KategoriAdi}, ${i.KonumAdi})`;
+    secim.appendChild(o);
+  }
+
+  const gelen = new URLSearchParams(location.search).get('ilan');
+  if (gelen) {
+    if (ilanlar.some((i) => String(i.KayipIlaniID) === gelen)) {
+      secim.value = gelen;
+      await oner();
+    } else {
+      secim.value = '';
+      document.getElementById('tablo').innerHTML = '';
+      mesaj('Bu ilan kapanmış veya bulunamadı; yalnızca açık ilanlar için eşleşme önerilebilir.', true);
+    }
+  } else if (ilanlar.length === 0) {
+    mesaj('Açık kayıp ilanı bulunmuyor.');
+  }
+}
+
+async function oner() {
+  const id = document.getElementById('ilan').value;
+  if (!id) {
+    mesaj('Lütfen açık bir kayıp ilanı seçin.', true);
+    return;
+  }
+  const gunHam = document.getElementById('gun').value;
+  const gun = gunHam === '' ? 14 : gunHam;
+  const sonuc = (await api(`eslesme/${id}?gun=${gun}`)).map((s) => ({
+    ...s, Raf: s.DepoAdi ? `${s.DepoAdi} / Dolap ${s.DolapNo} - Raf ${s.RafNo}` : '(Rafsız)'
+  }));
+  if (sonuc.length === 0) {
+    document.getElementById('tablo').innerHTML = '';
+    mesaj('Uygun eşleşme bulunamadı');
+    return;
+  }
+  mesaj(sonuc.length + ' eşleşme önerisi bulundu');
+  tabloYaz('tablo', sonuc,
+    [['BulunanEsyaID', 'Eşya No'], ['Baslik', 'Başlık'], ['KategoriAdi', 'Kategori'], ['KonumAdi', 'Konum'],
+     ['BulunmaTarihi', 'Bulunma'], ['Raf', 'Raf']]);
+}
+
+document.getElementById('form').onsubmit = (e) => { e.preventDefault(); dene(oner); };
+dene(ilanlariYukle);
+</script>
+</body>
+</html>

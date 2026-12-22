@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Depo / Raf</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Depo / Raf</h1>
+  <div id="mesaj"></div>
+
+  <h2>Depolar</h2>
+  <form id="depoForm">
+    <input type="hidden" id="DepoID">
+    <label>Depo Adı <input id="DepoAdi" maxlength="100" required></label>
+    <label>Sorumlu Personel <select id="SorumluPersonelID" required></select></label>
+    <label>Konum Açıklaması <input id="KonumAciklama" maxlength="200"></label>
+    <label>Durum <select id="DepoAktifMi"><option value="1">Aktif</option><option value="0">Pasif</option></select></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="depoTemizle">Temizle</button>
+    </div>
+  </form>
+  <div id="depoTablo"></div>
+
+  <h2>Raflar</h2>
+  <form id="rafForm">
+    <input type="hidden" id="RafID">
+    <label>Depo <select id="RafDepoID" required></select></label>
+    <label>Dolap No <input id="DolapNo" maxlength="10" required></label>
+    <label>Raf No <input id="RafNo" maxlength="10" required></label>
+    <label>Durum <select id="RafAktifMi"><option value="1">Aktif</option><option value="0">Pasif</option></select></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="rafTemizle">Temizle</button>
+    </div>
+  </form>
+  <div id="rafTablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+// Form alanı id'leri ile API alan adları farklı olduğu için küçük bir eşleme yapılıyor
+const DEPO_ALANLAR = ['DepoID', 'DepoAdi', 'SorumluPersonelID', 'KonumAciklama', 'DepoAktifMi'];
+const RAF_ALANLAR = ['RafID', 'RafDepoID', 'DolapNo', 'RafNo', 'RafAktifMi'];
+
+function depoVeri() { const v = formAl(DEPO_ALANLAR); return { ...v, AktifMi: v.DepoAktifMi }; }
+function rafVeri() { const v = formAl(RAF_ALANLAR); return { ...v, DepoID: v.RafDepoID, AktifMi: v.RafAktifMi }; }
+
+async function depolariListele() {
+  const satirlar = await api('depolar');
+  tabloYaz('depoTablo', satirlar,
+    [['DepoID', 'No'], ['DepoAdi', 'Depo'], ['SorumluAdSoyad', 'Sorumlu'], ['KonumAciklama', 'Konum'],
+     ['RafSayisi', 'Raf'], ['EsyaSayisi', 'Eşya'], ['AktifMi', 'Aktif']],
+    [['Düzenle', (s) => formDoldur({ ...s, DepoAktifMi: s.AktifMi }, DEPO_ALANLAR)],
+     ['Sil', (s) => sil('depolar/' + s.DepoID, 'Depo silinsin mi?', 'DepoID', s.DepoID, DEPO_ALANLAR)]]);
+}
+
+async function raflariListele() {
+  const satirlar = await api('raflar');
+  tabloYaz('rafTablo', satirlar,
+    [['RafID', 'No'], ['DepoAdi', 'Depo'], ['DolapNo', 'Dolap'], ['RafNo', 'Raf'], ['AktifMi', 'Aktif']],
+    [['Düzenle', (s) => formDoldur({ ...s, RafDepoID: s.DepoID, RafAktifMi: s.AktifMi }, RAF_ALANLAR)],
+     ['Sil', (s) => sil('raflar/' + s.RafID, 'Raf silinsin mi?', 'RafID', s.RafID, RAF_ALANLAR)]]);
+}
+
+function sil(url, soru, idAlani, silinenId, formAlanlari) {
+  if (!confirm(soru)) return;
+  dene(async () => {
+    await api(url, 'DELETE');
+    if (document.getElementById(idAlani).value == silinenId) formTemizle(formAlanlari);
+    mesaj('Silindi');
+    await yenile();
+  });
+}
+
+async function yenile() {
+  const seciliDepo = document.getElementById('RafDepoID').value;
+  await depolariListele();
+  await raflariListele();
+  await listeDoldur('RafDepoID', 'depolar', 'DepoID', 'DepoAdi');
+  // Raf düzenlerken depo listesi yenilenirse seçili depo kaybolmasın
+  const rafDepoSelect = document.getElementById('RafDepoID');
+  if (seciliDepo && [...rafDepoSelect.options].some((o) => o.value === seciliDepo)) {
+    rafDepoSelect.value = seciliDepo;
+  }
+}
+
+document.getElementById('depoTemizle').onclick = () => formTemizle(DEPO_ALANLAR);
+document.getElementById('rafTemizle').onclick = () => formTemizle(RAF_ALANLAR);
+
+document.getElementById('depoForm').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const v = depoVeri();
+    if (v.DepoID) await api('depolar/' + v.DepoID, 'PUT', v); else await api('depolar', 'POST', v);
+    mesaj('Depo kaydedildi');
+    formTemizle(DEPO_ALANLAR);
+    await yenile();
+  });
+};
+
+document.getElementById('rafForm').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const v = rafVeri();
+    if (v.RafID) await api('raflar/' + v.RafID, 'PUT', v); else await api('raflar', 'POST', v);
+    mesaj('Raf kaydedildi');
+    formTemizle(RAF_ALANLAR);
+    await yenile();
+  });
+};
+
+dene(async () => {
+  // Pasif sorumlu personel düzenleme ekranında boş görünmesin diye ?tumu=1 kullanılır
+  await listeDoldur('SorumluPersonelID', 'lookup/personel?tumu=1', 'PersonelID', 'AdSoyad');
+  await yenile();
+});
+</script>
+</body>
+</html>
