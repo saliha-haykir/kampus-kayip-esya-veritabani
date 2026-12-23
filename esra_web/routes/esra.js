@@ -22,20 +22,41 @@ async function sorgu(komut, parametreler = {}) {
   return sonuc.recordset || [];
 }
 
+// SQL hatalarını kullanıcının anlayacağı mesaja çevirir
+function hataCevir(err) {
+  if (err.status) return [err.status, err.message];
+  if (err.number === 50044 || err.number === 50021) return [404, err.message]; // kayıt/ilan bulunamadı
+  if (err.number === 2627 || err.number === 2601) {                           // UNIQUE
+    return [409, 'Bu bilgiyle kayıtlı başka bir kayıt var (depo adı veya aynı depodaki dolap/raf no tekrar edemez).'];
+  }
+  if (err.number === 547) {                                                   // FK veya CHECK
+    if (/DELETE/i.test(err.message)) return [400, 'Bu kayda bağlı başka kayıtlar olduğu için silinemez.'];
+    if (/CHECK/i.test(err.message)) return [400, 'Girilen değer kurallara uymuyor (CHECK kısıtı).'];
+    return [400, 'Seçilen ilişkili kayıt bulunamadı.'];
+  }
+  if (err.number >= 50000) return [400, err.message];                        // THROW ile atılan iş kuralı
+  return [500, 'Sunucu hatası: ' + err.message];
+}
+
 // Hata olursa uygun durum kodu ve { hata: mesaj } döndürür
-// 50044 (kayıt bulunamadı) ve 50021 (ilan bulunamadı) -> 404
 function yol(fn) {
   return async (req, res) => {
     try {
       res.json(await fn(req));
     } catch (err) {
-      const durum = err.status || (err.number === 50044 || err.number === 50021 ? 404 : 400);
-      res.status(durum).json({ hata: err.message });
+      const [durum, mesaj] = hataCevir(err);
+      res.status(durum).json({ hata: mesaj });
     }
   };
 }
 
-const bos = (d) => (d === '' || d === undefined ? null : d); // boş değeri NULL yap
+const bos = (d) => (d === '' || d === undefined || d === null || (typeof d === 'string' && d.trim() === '') ? null : d);
+
+// Zorunlu alanlar boşsa 400
+function zorunlu(govde, alanlar) {
+  const eksik = alanlar.filter((a) => bos(govde[a]) === null);
+  if (eksik.length) throw new HttpHata(400, 'Eksik alan: ' + eksik.join(', '));
+}
 
 // Formdan gelen 1/0 -> BIT. Gönderilmemişse (undefined/null/'') varsayılan değeri korur.
 const bit = (d, varsayilan = true) => {
@@ -83,6 +104,7 @@ router.get('/ilanlar', yol(() => sorgu('SELECT * FROM vw_KayipIlaniDetay ORDER B
 
 router.post('/ilanlar', yol((req) => {
   const b = req.body;
+  zorunlu(b, ['KullaniciID', 'KategoriID', 'KayipKonumID', 'Baslik']);
   const tarih = tarihKontrol(b.KayipTarihi, 'Kayıp tarihi');
   return sorgu(
     `DECLARE @Tarih DATE = TRY_CONVERT(DATE, @KayipTarihi, 23);
@@ -107,6 +129,7 @@ router.post('/ilanlar', yol((req) => {
 router.put('/ilanlar/:id', yol((req) => {
   const b = req.body;
   const id = pozitifId(req.params.id);
+  zorunlu(b, ['KategoriID', 'KayipKonumID', 'Baslik']);
   const tarih = tarihKontrol(b.KayipTarihi, 'Kayıp tarihi');
   return sorgu(
     `DECLARE @MevcutDurum NVARCHAR(20);
@@ -151,6 +174,7 @@ router.get('/esyalar', yol(() => sorgu('SELECT * FROM vw_BulunanEsyaDetay ORDER 
 
 router.post('/esyalar', yol((req) => {
   const b = req.body;
+  zorunlu(b, ['TeslimAlanPersonelID', 'KategoriID', 'BulunduguKonumID', 'Baslik']);
   const tarih = tarihKontrol(b.BulunmaTarihi, 'Bulunma tarihi');
   return sorgu(
     `EXEC sp_BulunanEsyaEkle @TeslimAlanPersonelID, @KategoriID, @BulunduguKonumID, @RafID,
@@ -172,6 +196,7 @@ router.post('/esyalar', yol((req) => {
 router.put('/esyalar/:id', yol((req) => {
   const b = req.body;
   const id = pozitifId(req.params.id);
+  zorunlu(b, ['KategoriID', 'BulunduguKonumID', 'Baslik']);
   const tarih = tarihKontrol(b.BulunmaTarihi, 'Bulunma tarihi');
   return sorgu(
     `DECLARE @MevcutDurum NVARCHAR(20), @MevcutRafID INT;
@@ -229,6 +254,7 @@ router.get('/depolar', yol(() => sorgu('SELECT * FROM vw_DepoDoluluk ORDER BY De
 
 router.post('/depolar', yol((req) => {
   const b = req.body;
+  zorunlu(b, ['DepoAdi', 'SorumluPersonelID']);
   return sorgu(
     `IF NOT EXISTS (SELECT 1 FROM Personel WHERE PersonelID = @SorumluPersonelID AND AktifMi = 1)
          THROW 50033, N'Sorumlu personel bulunamadı veya aktif değil.', 1;
@@ -248,6 +274,8 @@ router.post('/depolar', yol((req) => {
 router.put('/depolar/:id', yol((req) => {
   const b = req.body;
   const id = pozitifId(req.params.id);
+  zorunlu(b, ['DepoAdi', 'SorumluPersonelID']);
+
   return sorgu(
     `DECLARE @MevcutPersonelID INT;
      SELECT @MevcutPersonelID = SorumluPersonelID FROM Depo WHERE DepoID = @DepoID;
@@ -289,11 +317,14 @@ router.get('/raflar', yol(() =>
          FROM Raf r JOIN Depo d ON d.DepoID = r.DepoID
          ORDER BY d.DepoAdi, r.DolapNo, r.RafNo`)
 ));
-
 router.post('/raflar', yol((req) => {
   const b = req.body;
+  zorunlu(b, ['DepoID', 'DolapNo', 'RafNo']);
   return sorgu(
-    `INSERT INTO Raf (DepoID, DolapNo, RafNo, AktifMi)
+    `IF NOT EXISTS (SELECT 1 FROM Depo WHERE DepoID = @DepoID AND AktifMi = 1)
+         THROW 50037, N'Seçilen depo bulunamadı veya aktif değil.', 1;
+
+     INSERT INTO Raf (DepoID, DolapNo, RafNo, AktifMi)
      VALUES (@DepoID, @DolapNo, @RafNo, @AktifMi);
      SELECT CAST(SCOPE_IDENTITY() AS INT) AS RafID;`,
     {
@@ -308,9 +339,16 @@ router.post('/raflar', yol((req) => {
 router.put('/raflar/:id', yol((req) => {
   const b = req.body;
   const id = pozitifId(req.params.id);
+  zorunlu(b, ['DepoID', 'DolapNo', 'RafNo']);
   return sorgu(
-    `IF NOT EXISTS (SELECT 1 FROM Raf WHERE RafID = @RafID)
+    `DECLARE @MevcutDepoID INT;
+     SELECT @MevcutDepoID = DepoID FROM Raf WHERE RafID = @RafID;
+     IF @MevcutDepoID IS NULL
          THROW 50044, N'Raf kaydı bulunamadı.', 1;
+     IF @DepoID <> @MevcutDepoID
+        AND NOT EXISTS (SELECT 1 FROM Depo WHERE DepoID = @DepoID AND AktifMi = 1)
+         THROW 50037, N'Seçilen depo bulunamadı veya aktif değil.', 1;
+
      UPDATE Raf
      SET DepoID = @DepoID, DolapNo = @DolapNo, RafNo = @RafNo,
          AktifMi = COALESCE(@AktifMi, AktifMi)
@@ -324,6 +362,7 @@ router.put('/raflar/:id', yol((req) => {
     }
   );
 }));
+
 
 router.delete('/raflar/:id', yol((req) => {
   const id = pozitifId(req.params.id);
