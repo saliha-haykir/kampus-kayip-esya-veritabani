@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Kategori / Konum</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Kategori / Konum</h1>
+  <div id="mesaj"></div>
+
+  <h2>Kategoriler</h2>
+  <form id="kategoriForm">
+    <input type="hidden" id="KategoriID">
+    <label>Kategori Adı <input id="KategoriAdi" maxlength="50" required></label>
+    <label>Üst Kategori <select id="UstKategoriID"></select></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="kategoriTemizle">Temizle</button>
+    </div>
+  </form>
+  <div id="kategoriTablo"></div>
+
+  <h2>Konumlar</h2>
+  <form id="konumForm">
+    <input type="hidden" id="KonumID">
+    <label>Bina <input id="BinaAdi" maxlength="100" required></label>
+    <label>Yer <input id="YerAdi" maxlength="100" required></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="konumTemizle">Temizle</button>
+    </div>
+  </form>
+  <div id="konumTablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+const KATEGORI_ALANLAR = ['KategoriID', 'KategoriAdi', 'UstKategoriID'];
+const KONUM_ALANLAR = ['KonumID', 'BinaAdi', 'YerAdi'];
+
+async function kategorileriListele() {
+  const satirlar = await api('kategoriler');
+  tabloYaz('kategoriTablo', satirlar,
+    [['KategoriID', 'No'], ['TamYol', 'Kategori'], ['UstKategoriAdi', 'Üst Kategori']],
+    [['Düzenle', (s) => formDoldur(s, KATEGORI_ALANLAR)],
+     ['Sil', (s) => sil('kategoriler/' + s.KategoriID, s.KategoriAdi + ' silinsin mi?', 'KategoriID', s.KategoriID, KATEGORI_ALANLAR)]]);
+
+  // üst kategori olarak sadece ana kategoriler seçilebilir
+  const secim = document.getElementById('UstKategoriID');
+  const seciliUst = secim.value;
+  secim.innerHTML = '<option value="">(ana kategori)</option>';
+  for (const k of satirlar.filter((s) => !s.UstKategoriID)) {
+    const o = document.createElement('option');
+    o.value = k.KategoriID;
+    o.textContent = k.KategoriAdi;
+    secim.appendChild(o);
+  }
+  secim.value = seciliUst;
+}
+
+async function konumlariListele() {
+  const satirlar = await api('konumlar');
+  tabloYaz('konumTablo', satirlar,
+    [['KonumID', 'No'], ['BinaAdi', 'Bina'], ['YerAdi', 'Yer'], ['KayipIlanSayisi', 'Kayıp İlanı'], ['BulunanEsyaSayisi', 'Bulunan Eşya']],
+    [['Düzenle', (s) => formDoldur(s, KONUM_ALANLAR)],
+     ['Sil', (s) => sil('konumlar/' + s.KonumID, s.KonumAdi + ' silinsin mi?', 'KonumID', s.KonumID, KONUM_ALANLAR)]]);
+}
+
+function sil(url, soru, idAlani, silinenId, formAlanlari) {
+  if (!confirm(soru)) return;
+  dene(async () => {
+    await api(url, 'DELETE');
+    if (document.getElementById(idAlani).value == silinenId) formTemizle(formAlanlari);
+    mesaj('Silindi');
+    await kategorileriListele();
+    await konumlariListele();
+  });
+}
+
+document.getElementById('kategoriTemizle').onclick = () => formTemizle(KATEGORI_ALANLAR);
+document.getElementById('konumTemizle').onclick = () => formTemizle(KONUM_ALANLAR);
+
+document.getElementById('kategoriForm').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const v = formAl(KATEGORI_ALANLAR);
+    if (v.KategoriID) await api('kategoriler/' + v.KategoriID, 'PUT', v); else await api('kategoriler', 'POST', v);
+    mesaj('Kategori kaydedildi');
+    formTemizle(KATEGORI_ALANLAR);
+    await kategorileriListele();
+  });
+};
+
+document.getElementById('konumForm').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const v = formAl(KONUM_ALANLAR);
+    if (v.KonumID) await api('konumlar/' + v.KonumID, 'PUT', v); else await api('konumlar', 'POST', v);
+    mesaj('Konum kaydedildi');
+    formTemizle(KONUM_ALANLAR);
+    await konumlariListele();
+  });
+};
+
+dene(async () => {
+  await kategorileriListele();
+  await konumlariListele();
+});
+</script>
+</body>
+</html>

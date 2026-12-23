@@ -6,10 +6,11 @@ const MENU = [
   ['ilanlar.html', 'Kayıp İlanları'],
   ['esyalar.html', 'Bulunan Eşyalar'],
   ['depolar.html', 'Depo / Raf'],
-  ['eslesme.html', 'Eşleşme Öner']
-  // ['kullanicilar.html', 'Kullanıcılar'], // İlayda
-  // ['personel.html', 'Personel'],         // İlayda
-  // ['loglar.html', 'İşlem Logları'],      // İlayda
+  ['eslesme.html', 'Eşleşme Öner'],
+  ['kullanicilar.html', 'Kullanıcılar'],    // İlayda
+  ['personel.html', 'Personel'],            // İlayda
+  ['tanimlar.html', 'Kategori / Konum'],    // İlayda
+  ['loglar.html', 'İşlem Logları'],         // İlayda
   // ['basvurular.html', 'Başvurular'],     // Saliha
   // ['teslim.html', 'Teslim'],             // Saliha
 ];

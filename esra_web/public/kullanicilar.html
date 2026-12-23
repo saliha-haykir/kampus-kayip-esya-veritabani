@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Kullanıcılar</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Kullanıcılar</h1>
+  <div id="mesaj"></div>
+
+  <form id="form">
+    <input type="hidden" id="KullaniciID">
+    <label>TC No <input id="TcNo" maxlength="11" pattern="[0-9]{11}" required></label>
+    <label>Okul No (öğrenciyse zorunlu) <input id="OkulNo" maxlength="15"></label>
+    <label>Ad <input id="Ad" maxlength="50" required></label>
+    <label>Soyad <input id="Soyad" maxlength="50" required></label>
+    <label>E-posta <input type="email" id="Eposta" maxlength="100" required></label>
+    <label>Rol
+      <select id="Rol">
+        <option value="Ogrenci">Öğrenci</option>
+        <option value="Akademisyen">Akademisyen</option>
+        <option value="Idari">İdari</option>
+      </select>
+    </label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="temizle">Temizle</button>
+    </div>
+  </form>
+
+  <form id="araForm">
+    <label class="alt">Ara (ad, okul no veya e-posta) <input id="ara"></label>
+    <div class="alt"><button type="submit">Ara</button></div>
+  </form>
+
+  <div id="tablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+const ALANLAR = ['KullaniciID', 'TcNo', 'OkulNo', 'Ad', 'Soyad', 'Eposta', 'Rol'];
+
+async function listele() {
+  const ara = document.getElementById('ara').value;
+  const satirlar = await api('kullanicilar?q=' + encodeURIComponent(ara));
+  tabloYaz('tablo', satirlar,
+    [['KullaniciID', 'No'], ['AdSoyad', 'Ad Soyad'], ['OkulNo', 'Okul No'], ['Eposta', 'E-posta'], ['Rol', 'Rol'],
+     ['IlanSayisi', 'İlan'], ['BulduguEsyaSayisi', 'Bulduğu'], ['BasvuruSayisi', 'Başvuru']],
+    [['Düzenle', (s) => formDoldur(s, ALANLAR)],
+     ['Sil', sil]]);
+}
+
+function sil(s) {
+  if (!confirm(s.AdSoyad + ' silinsin mi?')) return;
+  dene(async () => {
+    await api('kullanicilar/' + s.KullaniciID, 'DELETE');
+    if (document.getElementById('KullaniciID').value == s.KullaniciID) formTemizle(ALANLAR);
+    mesaj('Kullanıcı silindi');
+    await listele();
+  });
+}
+
+document.getElementById('temizle').onclick = () => formTemizle(ALANLAR);
+
+document.getElementById('araForm').onsubmit = (e) => {
+  e.preventDefault();
+  dene(listele);
+};
+
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const v = formAl(ALANLAR);
+    if (v.KullaniciID) await api('kullanicilar/' + v.KullaniciID, 'PUT', v); else await api('kullanicilar', 'POST', v);
+    mesaj('Kullanıcı kaydedildi');
+    formTemizle(ALANLAR);
+    await listele();
+  });
+};
+
+dene(listele);
+</script>
+</body>
+</html>

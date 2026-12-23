@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>İşlem Logları</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>İşlem Logları</h1>
+  <p>Bulunan eşyanın durumu değiştiğinde veya eşya silindiğinde trigger'lar buraya kayıt ekler.</p>
+  <div id="mesaj"></div>
+
+  <form id="filtreForm">
+    <label>Eşya No <input type="number" id="kayitId" min="1"></label>
+    <div class="alt">
+      <button type="submit">Filtrele</button>
+      <button type="button" id="hepsi">Tümü</button>
+    </div>
+  </form>
+
+  <div id="tablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+
+async function listele() {
+  const kayitId = document.getElementById('kayitId').value;
+  const satirlar = await api('loglar' + (kayitId ? '?kayitId=' + kayitId : ''));
+  // tarih ve saat birlikte görünsün
+  satirlar.forEach((s) => (s.Zaman = s.IslemTarihi.replace('T', ' ').slice(0, 19)));
+  tabloYaz('tablo', satirlar,
+    [['IslemLogID', 'No'], ['Zaman', 'Tarih'], ['KayitID', 'Eşya No'], ['EsyaBaslik', 'Eşya'],
+     ['KategoriAdi', 'Kategori'], ['IslemTuru', 'İşlem'], ['EskiDurum', 'Eski Durum'],
+     ['YeniDurum', 'Yeni Durum'], ['IslemYapan', 'Yapan']]);
+}
+
+document.getElementById('filtreForm').onsubmit = (e) => {
+  e.preventDefault();
+  dene(listele);
+};
+document.getElementById('hepsi').onclick = () => {
+  document.getElementById('kayitId').value = '';
+  dene(listele);
+};
+
+dene(listele);
+</script>
+</body>
+</html>

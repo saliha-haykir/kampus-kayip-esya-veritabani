@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head><meta charset="UTF-8"><title>Personel</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<nav id="menu"></nav>
+<main>
+  <h1>Personel</h1>
+  <div id="mesaj"></div>
+
+  <form id="form">
+    <input type="hidden" id="PersonelID">
+    <label>TC No <input id="TcNo" maxlength="11" pattern="[0-9]{11}" required></label>
+    <label>Durum <select id="AktifMi"><option value="1">Aktif</option><option value="0">Pasif</option></select></label>
+    <label>Ad <input id="Ad" maxlength="50" required></label>
+    <label>Soyad <input id="Soyad" maxlength="50" required></label>
+    <label>Mesai Başlangıç <input type="time" id="MesaiBaslangic" required></label>
+    <label>Mesai Bitiş <input type="time" id="MesaiBitis" required></label>
+    <div class="alt">
+      <button type="submit">Kaydet</button>
+      <button type="button" id="temizle">Temizle</button>
+      <button type="button" id="mesaide">Şu an mesaide olanlar</button>
+      <button type="button" id="hepsi">Tüm personel</button>
+    </div>
+  </form>
+
+  <div id="tablo"></div>
+</main>
+<script src="ortak.js"></script>
+<script>
+menuYaz();
+const ALANLAR = ['PersonelID', 'TcNo', 'AktifMi', 'Ad', 'Soyad', 'MesaiBaslangic', 'MesaiBitis'];
+
+async function listele(url = 'personel') {
+  const satirlar = await api(url);
+  tabloYaz('tablo', satirlar,
+    [['PersonelID', 'No'], ['AdSoyad', 'Ad Soyad'], ['MesaiBaslangic', 'Mesai Başl.'], ['MesaiBitis', 'Mesai Bitiş'],
+     ['AktifMi', 'Aktif'], ['SorumluDepoSayisi', 'Sorumlu Depo'], ['TeslimAldigiEsya', 'Teslim Aldığı'],
+     ['InceledigiBasvuru', 'İncelediği'], ['TeslimEttigiEsya', 'Teslim Ettiği']],
+    [['Düzenle', (s) => formDoldur(s, ALANLAR)],
+     ['Pasife Al', pasifeAl, (s) => s.AktifMi]]);
+}
+
+function pasifeAl(s) {
+  if (!confirm(s.AdSoyad + ' pasife alınsın mı?')) return;
+  dene(async () => {
+    await api('personel/' + s.PersonelID, 'DELETE');
+    mesaj('Personel pasife alındı');
+    await listele();
+  });
+}
+
+document.getElementById('temizle').onclick = () => formTemizle(ALANLAR);
+document.getElementById('mesaide').onclick = () => dene(() => listele('personel/mesaide'));
+document.getElementById('hepsi').onclick = () => dene(() => listele());
+
+document.getElementById('form').onsubmit = (e) => {
+  e.preventDefault();
+  dene(async () => {
+    const v = formAl(ALANLAR);
+    if (v.PersonelID) await api('personel/' + v.PersonelID, 'PUT', v); else await api('personel', 'POST', v);
+    mesaj('Personel kaydedildi');
+    formTemizle(ALANLAR);
+    await listele();
+  });
+};
+
+dene(() => listele());
+</script>
+</body>
+</html>
