@@ -52,6 +52,7 @@ async function depolariListele() {
      ['RafSayisi', 'Raf'], ['EsyaSayisi', 'Eşya'], ['AktifMi', 'Aktif']],
     [['Düzenle', (s) => formDoldur({ ...s, DepoAktifMi: s.AktifMi }, DEPO_ALANLAR)],
      ['Sil', (s) => sil('depolar/' + s.DepoID, 'Depo silinsin mi?', 'DepoID', s.DepoID, DEPO_ALANLAR)]]);
+  return satirlar;
 }
 
 async function raflariListele() {
@@ -71,18 +72,24 @@ function sil(url, soru, idAlani, silinenId, formAlanlari) {
     await yenile();
   });
 }
-
 async function yenile() {
   const seciliDepo = document.getElementById('RafDepoID').value;
-  await depolariListele();
+  const depolar = await depolariListele();
   await raflariListele();
-  await listeDoldur('RafDepoID', 'depolar', 'DepoID', 'DepoAdi');
-  // Raf düzenlerken depo listesi yenilenirse seçili depo kaybolmasın
   const rafDepoSelect = document.getElementById('RafDepoID');
+  rafDepoSelect.innerHTML = '';
+  for (const d of depolar) {
+    const o = document.createElement('option');
+    o.value = d.DepoID;
+    o.textContent = d.AktifMi ? d.DepoAdi : `${d.DepoAdi} (Pasif)`;
+    rafDepoSelect.appendChild(o);
+  }
+  // Raf düzenlerken depo listesi yenilenirse seçili depo kaybolmasın
   if (seciliDepo && [...rafDepoSelect.options].some((o) => o.value === seciliDepo)) {
     rafDepoSelect.value = seciliDepo;
   }
 }
+
 
 document.getElementById('depoTemizle').onclick = () => formTemizle(DEPO_ALANLAR);
 document.getElementById('rafTemizle').onclick = () => formTemizle(RAF_ALANLAR);
