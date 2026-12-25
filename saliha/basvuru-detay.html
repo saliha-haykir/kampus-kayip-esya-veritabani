@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Başvuru Detayı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="stil.css"></head>
+<body><nav id="menu"></nav>
+<main>
+  <h1>Başvuru Detayı</h1>
+  <div id="msg"></div>
+  <dl class="kutu" id="detay" hidden></dl>
+  <p><a href="basvurular.html">&larr; Listeye dön</a></p>
+</main>
+<script src="ortak.js"></script>
+<script>
+menu('basvurular');
+const id = new URLSearchParams(location.search).get('id');
+(async () => {
+  const msg = document.getElementById('msg');
+  const r = await api('/api/basvurular/' + encodeURIComponent(id));
+  if (!r.ok) return bildir(msg, (r.data && r.data.hata) || 'Başvuru alınamadı.', 'hata');
+  const b = r.data;
+  const satir = (a, v) => '<dt>' + a + '</dt><dd>' + esc(v == null || v === '' ? '-' : v) + '</dd>';
+  const d = document.getElementById('detay');
+  d.innerHTML = satir('Başvuru No', b.BasvuruID) + satir('Başvuran', b.BasvuranKisi) + satir('Eşya', b.Esya) +
+    satir('Açıklama', b.Aciklama) + satir('Durum', b.Durum) + satir('Başvuru tarihi', tarih(b.OlusturmaTarihi)) +
+    satir('İnceleyen personel', b.IncelemeyenPersonel) + satir('İnceleme tarihi', b.IncelemeTarihi ? tarih(b.IncelemeTarihi) : '-') +
+    satir('Teslim tarihi', b.TeslimTarihi ? tarih(b.TeslimTarihi) : '-') + satir('Teslim notu', b.Notlar);
+  d.hidden = false;
+})();
+</script></body></html>
