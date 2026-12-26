@@ -5,6 +5,10 @@
 --   Basvuru     : Beklemede, Onaylandi, Reddedildi, TeslimEdildi
 --   BulunanEsya : Depoda, TeslimEdildi
 --   KayipIlani  : Acik, Kapandi
+
+USE KayipEsyaBurosu;
+GO
+
 -- =====================================================
 CREATE OR ALTER PROCEDURE sp_TeslimEt
     @BasvuruID   INT,
