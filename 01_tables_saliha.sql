@@ -22,7 +22,7 @@ CREATE TABLE Basvuru (
     Aciklama               NVARCHAR(500) NULL,
     Durum                  NVARCHAR(20)  NOT NULL DEFAULT N'Beklemede',
     OlusturmaTarihi        DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
-    IncelemeyenPersonelID  INT           NULL,
+    InceleyenPersonelID  INT           NULL,
     IncelemeTarihi         DATETIME2     NULL,
     CONSTRAINT FK_Basvuru_Kullanici   FOREIGN KEY (KullaniciID)
         REFERENCES Kullanici(KullaniciID),
@@ -30,13 +30,13 @@ CREATE TABLE Basvuru (
         REFERENCES BulunanEsya(BulunanEsyaID),
     CONSTRAINT FK_Basvuru_KayipIlani  FOREIGN KEY (KayipIlaniID)
         REFERENCES KayipIlani(KayipIlaniID),
-    CONSTRAINT FK_Basvuru_Personel    FOREIGN KEY (IncelemeyenPersonelID)
+    CONSTRAINT FK_Basvuru_Personel    FOREIGN KEY (InceleyenPersonelID)
         REFERENCES Personel(PersonelID),
     CONSTRAINT CK_Basvuru_Durum CHECK
         (Durum IN (N'Beklemede', N'Onaylandi', N'Reddedildi', N'TeslimEdildi')),
     CONSTRAINT UQ_Basvuru_Kullanici_Esya UNIQUE (KullaniciID, BulunanEsyaID),
     CONSTRAINT CK_Basvuru_Inceleme CHECK
-        (Durum = N'Beklemede' OR IncelemeyenPersonelID IS NOT NULL)
+        (Durum = N'Beklemede' OR InceleyenPersonelID IS NOT NULL)
 );
 GO
 
@@ -71,7 +71,7 @@ GO
 --     gelince ID'leri ona gore degistir)
 -- -----------------------------------------------------
 INSERT INTO Basvuru
-    (KullaniciID, BulunanEsyaID, KayipIlaniID, Aciklama, Durum, IncelemeyenPersonelID, IncelemeTarihi)
+    (KullaniciID, BulunanEsyaID, KayipIlaniID, Aciklama, Durum, InceleyenPersonelID, IncelemeTarihi)
 VALUES
  (1, 1, 1,    N'Mavi telefon kilifi var, ekran kilidi desenli.', N'Beklemede',    NULL, NULL),
  (2, 2, NULL, N'Siyah cuzdan, icinde ogrenci kartim var.',       N'Onaylandi',    1, SYSDATETIME()),
