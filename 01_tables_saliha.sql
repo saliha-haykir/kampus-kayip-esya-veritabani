@@ -2,6 +2,9 @@
 -- Kayip Esya Burosu - Tablolar (Saliha)  [v2]
 -- Basvuru (Talep), Teslim
 -- SQL Server (T-SQL)
+USE KayipEsyaBurosu;
+GO
+
 
 -- Tekrar calistirmak icin (once Teslim, sonra Basvuru silinir)
 IF OBJECT_ID('Teslim')  IS NOT NULL DROP TABLE Teslim;
