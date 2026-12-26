@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Teslim Et</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="stil.css"></head>
+<body><nav id="menu"></nav>
+<main>
+  <h1>Eşya Teslimi</h1>
+  <label for="bid">Başvuru No</label><input id="bid" type="number" min="1">
+  <div class="kutu" id="ozet" style="margin-top:12px" hidden></div>
+  <label for="personel">Teslim eden personel</label><select id="personel"></select>
+  <label for="notlar">Not (isteğe bağlı)</label><input id="notlar" maxlength="300">
+  <label id="demoSatiri" hidden><input id="demo" type="checkbox" style="width:auto"> Rollback testi (demo): işlemin ortasında hata üret</label>
+  <p><button class="ana" id="btn">Teslim Et</button></p>
+  <div id="msg"></div>
+</main>
+<script src="/ortak.js"></script>
+<script>
+menu('teslim');
+const msg = document.getElementById('msg'), bid = document.getElementById('bid'), ozet = document.getElementById('ozet');
+const demoSatiri = document.getElementById('demoSatiri'), demo = document.getElementById('demo');
+bid.value = new URLSearchParams(location.search).get('id') || '';
+
+async function ozetGoster() {
+  ozet.hidden = true;
+  if (!bid.value) return;
+  const r = await api('/api/basvurular/' + encodeURIComponent(bid.value));
+  if (!r.ok) return;
+  const b = r.data;
+  ozet.innerHTML = '<b>' + esc(b.BasvuranKisi) + '</b> &rarr; ' + esc(b.Esya) + ' · Durum: <b>' + esc(b.Durum) + '</b>';
+  ozet.hidden = false;
+}
+bid.addEventListener('change', ozetGoster);
+
+document.getElementById('btn').addEventListener('click', async () => {
+  temizle(msg);
+  const personelId = Number(document.getElementById('personel').value);
+  if (!bid.value || !personelId) return bildir(msg, 'Başvuru no ve personel seçilmeli.', 'hata');
+  const r = await api('/api/teslim', 'POST', {
+    basvuruId: Number(bid.value), personelId,
+    notlar: document.getElementById('notlar').value,
+    hataTesti: !demoSatiri.hidden && demo.checked,
+  });
+  if (r.ok) bildir(msg, 'Teslim tamamlandı.', 'ok');
+  else bildir(msg, 'Teslim yapılamadı' + (r.data && r.data.geriAlindi ? ', işlem geri alındı' : '') + ': ' + ((r.data && r.data.hata) || 'bilinmeyen hata'), 'hata');
+  ozetGoster();
+});
+
+(async () => {
+  const [s, d] = await Promise.all([
+    api('/api/basvurular/secenekler'),
+    api('/api/teslim/demo'),
+  ]);
+  if (s.ok) doldur(document.getElementById('personel'), s.data.personeller, 'PersonelID', 'AdSoyad', 'Personel seç...');
+  if (d.ok && d.data && d.data.demoModu) demoSatiri.hidden = false;
+  ozetGoster();
+})();
+</script></body></html>
