@@ -1,7 +1,6 @@
 -- sp_TeslimEt  (Saliha)
 -- Bir basvuruyu teslim eder: tek transaction, hata olursa hepsi geri alinir.
 --
--- Varsayilan durum degerleri (ekiple teyit edin):
 --   Basvuru     : Beklemede, Onaylandi, Reddedildi, TeslimEdildi
 --   BulunanEsya : Depoda, TeslimEdildi
 --   KayipIlani  : Acik, Kapandi
@@ -48,13 +47,13 @@ BEGIN
 
         -- 3) Basvuruyu onayla (inceleyen personel ve tarih)
        UPDATE Basvuru
-       SET BasvuruDurumu = 'Onaylandi',
+       SET Durum = 'Onaylandi',
       InceleyenPersonelID = CASE 
-        WHEN BasvuruDurumu = 'Onaylandi' THEN InceleyenPersonelID 
+        WHEN Durum = 'Onaylandi' THEN InceleyenPersonelID 
         ELSE @PersonelID 
        END,
       IncelemeTarihi = CASE 
-        WHEN BasvuruDurumu = 'Onaylandi' THEN IncelemeTarihi 
+        WHEN Durum = 'Onaylandi' THEN IncelemeTarihi 
         ELSE GETDATE() 
        END
        WHERE BasvuruID = @BasvuruID;
@@ -81,7 +80,7 @@ BEGIN
         -- 8) Ayni esyaya bekleyen diger basvurulari reddet
         UPDATE Basvuru
         SET Durum = N'Reddedildi',
-            IncelemeyenPersonelID = @PersonelID,
+            InceleyenPersonelID = @PersonelID,
             IncelemeTarihi = SYSDATETIME()
         WHERE BulunanEsyaID = @EsyaID
           AND BasvuruID <> @BasvuruID
