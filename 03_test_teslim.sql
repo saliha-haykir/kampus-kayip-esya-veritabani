@@ -18,6 +18,10 @@
 -- TEST 1: Normal teslim (COMMIT)
 -- Beklenen: basvuru 1 TeslimEdildi, esya 1 TeslimEdildi, ilan 1 Kapandi, 1 Teslim kaydi
 -- -----------------------------------------------------
+
+USE KayipEsyaBurosu;
+GO
+
 SELECT b.BasvuruID, b.Durum AS BasvuruDurum, e.Durum AS EsyaDurum, i.Durum AS IlanDurum,
        (SELECT COUNT(*) FROM Teslim t WHERE t.BasvuruID = b.BasvuruID) AS TeslimSayisi
 FROM Basvuru b JOIN BulunanEsya e ON e.BulunanEsyaID = b.BulunanEsyaID
