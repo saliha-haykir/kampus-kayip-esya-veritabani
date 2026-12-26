@@ -8,7 +8,7 @@
   <div class="kutu" id="ozet" style="margin-top:12px" hidden></div>
   <label for="personel">Teslim eden personel</label><select id="personel"></select>
   <label for="notlar">Not (isteğe bağlı)</label><input id="notlar" maxlength="300">
-  <label><input id="demo" type="checkbox" style="width:auto"> Rollback testi (demo): işlemin ortasında hata üret</label>
+  <label id="demoSatiri" hidden><input id="demo" type="checkbox" style="width:auto"> Rollback testi (demo): işlemin ortasında hata üret</label>
   <p><button class="ana" id="btn">Teslim Et</button></p>
   <div id="msg"></div>
 </main>
@@ -16,6 +16,7 @@
 <script>
 menu('teslim');
 const msg = document.getElementById('msg'), bid = document.getElementById('bid'), ozet = document.getElementById('ozet');
+const demoSatiri = document.getElementById('demoSatiri'), demo = document.getElementById('demo');
 bid.value = new URLSearchParams(location.search).get('id') || '';
 
 async function ozetGoster() {
@@ -36,7 +37,7 @@ document.getElementById('btn').addEventListener('click', async () => {
   const r = await api('/api/teslim', 'POST', {
     basvuruId: Number(bid.value), personelId,
     notlar: document.getElementById('notlar').value,
-    hataTesti: document.getElementById('demo').checked,
+    hataTesti: !demoSatiri.hidden && demo.checked,
   });
   if (r.ok) bildir(msg, 'Teslim tamamlandı.', 'ok');
   else bildir(msg, 'Teslim yapılamadı' + (r.data && r.data.geriAlindi ? ', işlem geri alındı' : '') + ': ' + ((r.data && r.data.hata) || 'bilinmeyen hata'), 'hata');
@@ -44,8 +45,13 @@ document.getElementById('btn').addEventListener('click', async () => {
 });
 
 (async () => {
-  const s = await api('/api/basvurular/secenekler');
+  const [s, d] = await Promise.all([
+    api('/api/basvurular/secenekler'),
+    api('/api/teslim/demo'),
+  ]);
   if (s.ok) doldur(document.getElementById('personel'), s.data.personeller, 'PersonelID', 'AdSoyad', 'Personel seç...');
+  if (d.ok && d.data && d.data.demoModu) demoSatiri.hidden = false;
   ozetGoster();
 })();
 </script></body></html>
+
