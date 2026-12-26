@@ -8,6 +8,9 @@
 -- =====================================================
 -- BOLUM 1: CRUD
 -- =====================================================
+USE KayipEsyaBurosu;
+GO
+
 
 -- 1.1 INSERT: yeni basvuru
 INSERT INTO Basvuru (KullaniciID, BulunanEsyaID, Aciklama)
