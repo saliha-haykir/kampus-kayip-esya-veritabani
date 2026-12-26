@@ -8,6 +8,7 @@
   <form id="f">
     <label for="kullanici">Başvuran kullanıcı</label><select id="kullanici" required></select>
     <label for="esya">Başvurulan eşya</label><select id="esya" required></select>
+    <label for="ilan">İlgili kayıp ilanı (isteğe bağlı)</label><select id="ilan"></select>
     <label for="aciklama">Açıklama (eşyayı tarif et)</label><textarea id="aciklama" rows="4" maxlength="500"></textarea>
     <p><button class="ana" type="submit">Başvuruyu gönder</button></p>
   </form>
@@ -21,15 +22,19 @@ const msg = document.getElementById('msg');
   if (!s.ok) return bildir(msg, 'Listeler alınamadı.', 'hata');
   doldur(document.getElementById('kullanici'), s.data.kullanicilar, 'KullaniciID', 'AdSoyad', 'Seç...');
   doldur(document.getElementById('esya'), s.data.esyalar, 'BulunanEsyaID', 'Baslik', 'Seç...');
+  doldur(document.getElementById('ilan'), s.data.ilanlar || [], 'KayipIlaniID', 'Baslik', 'Seçilmedi (isteğe bağlı)');
 })();
 document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const ilanDeger = document.getElementById('ilan').value;
   const r = await api('/api/basvurular', 'POST', {
     kullaniciId: Number(document.getElementById('kullanici').value),
     bulunanEsyaId: Number(document.getElementById('esya').value),
+    kayipIlaniId: ilanDeger ? Number(ilanDeger) : null,
     aciklama: document.getElementById('aciklama').value,
   });
   if (r.ok) { bildir(msg, 'Başvuru alındı. No: ' + r.data.basvuruId, 'ok'); e.target.reset(); }
   else bildir(msg, (r.data && r.data.hata) || 'Başvuru yapılamadı.', 'hata');
 });
 </script></body></html>
+
