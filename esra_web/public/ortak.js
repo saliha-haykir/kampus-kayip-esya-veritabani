@@ -11,9 +11,9 @@ const MENU = [
   ['personel.html', 'Personel'],            // İlayda
   ['tanimlar.html', 'Kategori / Konum'],    // İlayda
   ['loglar.html', 'İşlem Logları'],         // İlayda
-  ['basvurular.html', 'Başvurular'],        // Saliha
-  ['basvuru-yeni.html', 'Yeni Başvuru'],    // Saliha
-  ['teslim.html', 'Teslim'],                // Saliha
+  ['saliha/basvurular.html', 'Başvurular'],        // Saliha
+  ['saliha/basvuru-yeni.html', 'Yeni Başvuru'],    // Saliha
+  ['saliha/teslim.html', 'Teslim'],                // Saliha
 ];
 
 function menuYaz() {
