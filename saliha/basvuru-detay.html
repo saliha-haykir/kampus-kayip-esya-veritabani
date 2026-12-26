@@ -21,7 +21,7 @@ const id = new URLSearchParams(location.search).get('id');
   const d = document.getElementById('detay');
   d.innerHTML = satir('Başvuru No', b.BasvuruID) + satir('Başvuran', b.BasvuranKisi) + satir('Eşya', b.Esya) +
     satir('Açıklama', b.Aciklama) + satir('Durum', b.Durum) + satir('Başvuru tarihi', tarih(b.OlusturmaTarihi)) +
-    satir('İnceleyen personel', b.IncelemeyenPersonel) + satir('İnceleme tarihi', b.IncelemeTarihi ? tarih(b.IncelemeTarihi) : '-') +
+    satir('İnceleyen personel', b.InceleyenPersonel) + satir('İnceleme tarihi', b.IncelemeTarihi ? tarih(b.IncelemeTarihi) : '-') +
     satir('Teslim tarihi', b.TeslimTarihi ? tarih(b.TeslimTarihi) : '-') + satir('Teslim notu', b.Notlar);
   d.hidden = false;
 })();
