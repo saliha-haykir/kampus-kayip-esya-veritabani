@@ -1,5 +1,5 @@
 -- =====================================================
--- Kayip Esya Burosu - Tablolar (Saliha)  [v2]
+-- Kayip Esya Burosu - Tablolar (Saliha) 
 -- Basvuru (Talep), Teslim
 -- SQL Server (T-SQL)
 USE KayipEsyaBurosu;
@@ -65,10 +65,6 @@ GO
 
 -- -----------------------------------------------------
 -- 4) Ornek veri
---    Gerektirir: Kullanici 1-3, Personel 1-2,
---                BulunanEsya 1-5, KayipIlani 1-2
---    (gecici test dosyasi bunlari ekler; Esra'nin gercek verisi
---     gelince ID'leri ona gore degistir)
 -- -----------------------------------------------------
 INSERT INTO Basvuru
     (KullaniciID, BulunanEsyaID, KayipIlaniID, Aciklama, Durum, InceleyenPersonelID, IncelemeTarihi)
