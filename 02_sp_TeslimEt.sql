@@ -47,11 +47,18 @@ BEGIN
             THROW 50005, N'Bu esya baska bir basvuruya zaten teslim edilmis.', 1;
 
         -- 3) Basvuruyu onayla (inceleyen personel ve tarih)
-        UPDATE Basvuru
-        SET Durum = N'Onaylandi',
-            IncelemeyenPersonelID = @PersonelID,
-            IncelemeTarihi = SYSDATETIME()
-        WHERE BasvuruID = @BasvuruID;
+       UPDATE Basvuru
+       SET BasvuruDurumu = 'Onaylandi',
+      InceleyenPersonelID = CASE 
+        WHEN BasvuruDurumu = 'Onaylandi' THEN InceleyenPersonelID 
+        ELSE @PersonelID 
+       END,
+      IncelemeTarihi = CASE 
+        WHEN BasvuruDurumu = 'Onaylandi' THEN IncelemeTarihi 
+        ELSE GETDATE() 
+       END
+       WHERE BasvuruID = @BasvuruID;
+
 
         -- 4) Esyanin durumunu guncelle
         UPDATE BulunanEsya SET Durum = N'TeslimEdildi' WHERE BulunanEsyaID = @EsyaID;
