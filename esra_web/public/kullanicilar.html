@@ -39,13 +39,19 @@
 menuYaz();
 const ALANLAR = ['KullaniciID', 'TcNo', 'OkulNo', 'Ad', 'Soyad', 'Eposta', 'Rol'];
 
+// Rol "Öğrenci" ise Okul No zorunlu (veritabanındaki CK_Kullanici_OkulNo ile aynı kural)
+function okulNoKontrol() {
+  document.getElementById('OkulNo').required = document.getElementById('Rol').value === 'Ogrenci';
+}
+document.getElementById('Rol').onchange = okulNoKontrol;
+
 async function listele() {
   const ara = document.getElementById('ara').value;
   const satirlar = await api('kullanicilar?q=' + encodeURIComponent(ara));
   tabloYaz('tablo', satirlar,
     [['KullaniciID', 'No'], ['AdSoyad', 'Ad Soyad'], ['OkulNo', 'Okul No'], ['Eposta', 'E-posta'], ['Rol', 'Rol'],
      ['IlanSayisi', 'İlan'], ['BulduguEsyaSayisi', 'Bulduğu'], ['BasvuruSayisi', 'Başvuru']],
-    [['Düzenle', (s) => formDoldur(s, ALANLAR)],
+    [['Düzenle', (s) => { formDoldur(s, ALANLAR); okulNoKontrol(); }],
      ['Sil', sil]]);
 }
 
@@ -59,7 +65,7 @@ function sil(s) {
   });
 }
 
-document.getElementById('temizle').onclick = () => formTemizle(ALANLAR);
+document.getElementById('temizle').onclick = () => { formTemizle(ALANLAR); okulNoKontrol(); };
 
 document.getElementById('araForm').onsubmit = (e) => {
   e.preventDefault();
@@ -73,10 +79,12 @@ document.getElementById('form').onsubmit = (e) => {
     if (v.KullaniciID) await api('kullanicilar/' + v.KullaniciID, 'PUT', v); else await api('kullanicilar', 'POST', v);
     mesaj('Kullanıcı kaydedildi');
     formTemizle(ALANLAR);
+    okulNoKontrol();
     await listele();
   });
 };
 
+okulNoKontrol();
 dene(listele);
 </script>
 </body>

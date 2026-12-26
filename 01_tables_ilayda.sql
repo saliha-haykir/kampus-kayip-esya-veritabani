@@ -44,6 +44,9 @@ CREATE TABLE Kullanici (
     Eposta      NVARCHAR(100) NOT NULL CONSTRAINT UQ_Kullanici_Eposta UNIQUE,
     Rol         NVARCHAR(20)  NOT NULL CONSTRAINT DF_Kullanici_Rol DEFAULT N'Ogrenci',
     CONSTRAINT CK_Kullanici_TcNo   CHECK (LEN(TcNo) = 11 AND TcNo NOT LIKE '%[^0-9]%'),
+    CONSTRAINT CK_Kullanici_Ad     CHECK (LEN(LTRIM(RTRIM(Ad))) > 0),     -- sadece bosluk olamaz
+    CONSTRAINT CK_Kullanici_Soyad  CHECK (LEN(LTRIM(RTRIM(Soyad))) > 0),
+    CONSTRAINT CK_Kullanici_OkulNoBos CHECK (OkulNo IS NULL OR LEN(LTRIM(RTRIM(OkulNo))) > 0),
     CONSTRAINT CK_Kullanici_Eposta CHECK (Eposta LIKE N'%_@_%._%'),
     CONSTRAINT CK_Kullanici_Rol    CHECK (Rol IN (N'Ogrenci', N'Akademisyen', N'Idari')),
     CONSTRAINT CK_Kullanici_OkulNo CHECK (Rol <> N'Ogrenci' OR OkulNo IS NOT NULL)  -- ogrenciyse zorunlu
@@ -65,6 +68,8 @@ CREATE TABLE Personel (
     MesaiBitis     TIME(0)      NOT NULL,
     AktifMi        BIT          NOT NULL CONSTRAINT DF_Personel_AktifMi DEFAULT 1,
     CONSTRAINT CK_Personel_TcNo  CHECK (LEN(TcNo) = 11 AND TcNo NOT LIKE '%[^0-9]%'),
+    CONSTRAINT CK_Personel_Ad    CHECK (LEN(LTRIM(RTRIM(Ad))) > 0),       -- sadece bosluk olamaz
+    CONSTRAINT CK_Personel_Soyad CHECK (LEN(LTRIM(RTRIM(Soyad))) > 0),
     CONSTRAINT CK_Personel_Mesai CHECK (MesaiBitis > MesaiBaslangic)
 );
 GO
@@ -76,6 +81,7 @@ CREATE TABLE Kategori (
     KategoriID    INT IDENTITY(1,1) CONSTRAINT PK_Kategori PRIMARY KEY,
     KategoriAdi   NVARCHAR(50) NOT NULL CONSTRAINT UQ_Kategori_Adi UNIQUE,
     UstKategoriID INT NULL CONSTRAINT FK_Kategori_UstKategori REFERENCES Kategori(KategoriID),  -- NULL = ana kategori
+    CONSTRAINT CK_Kategori_Adi       CHECK (LEN(LTRIM(RTRIM(KategoriAdi))) > 0),   -- sadece bosluk olamaz
     CONSTRAINT CK_Kategori_KendiUstu CHECK (UstKategoriID IS NULL OR UstKategoriID <> KategoriID)
 );
 GO
@@ -87,7 +93,9 @@ CREATE TABLE Konum (
     KonumID INT IDENTITY(1,1) CONSTRAINT PK_Konum PRIMARY KEY,
     YerAdi  NVARCHAR(100) NOT NULL,
     BinaAdi NVARCHAR(100) NOT NULL,
-    CONSTRAINT UQ_Konum_BinaYer UNIQUE (BinaAdi, YerAdi)
+    CONSTRAINT UQ_Konum_BinaYer UNIQUE (BinaAdi, YerAdi),
+    CONSTRAINT CK_Konum_YerAdi  CHECK (LEN(LTRIM(RTRIM(YerAdi))) > 0),     -- sadece bosluk olamaz
+    CONSTRAINT CK_Konum_BinaAdi CHECK (LEN(LTRIM(RTRIM(BinaAdi))) > 0)
 );
 GO
 

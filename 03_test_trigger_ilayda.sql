@@ -77,6 +77,22 @@ SELECT * FROM BulunanEsya WHERE BulunanEsyaID = @ID;                          --
 SELECT * FROM IslemLog WHERE TabloAdi = 'BulunanEsya' AND KayitID = @ID;      -- Depoda -> NULL
 GO
 
+-- -----------------------------------------------------
+-- TEST 7: Basvurusu olan (Depoda) esya silinmek istenirse FK hatasi alinmali
+-- ve IslemLog'a gereksiz "silindi" kaydi dusmemeli
+-- Beklenen: hata 547, esya 3 yerinde, log sayisi degismemis
+-- -----------------------------------------------------
+DECLARE @Once INT = (SELECT COUNT(*) FROM IslemLog);
+BEGIN TRY
+    DELETE FROM BulunanEsya WHERE BulunanEsyaID = 3;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS HataNo, ERROR_MESSAGE() AS Hata;
+END CATCH
+SELECT BulunanEsyaID, Baslik, Durum FROM BulunanEsya WHERE BulunanEsyaID = 3;
+SELECT @Once AS LogSayisiOnce, (SELECT COUNT(*) FROM IslemLog) AS LogSayisiSonra;
+GO
+
 -- Logun son hali
 SELECT * FROM IslemLog ORDER BY IslemLogID DESC;
 GO

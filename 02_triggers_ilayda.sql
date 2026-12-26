@@ -50,12 +50,14 @@ BEGIN
     IF EXISTS (SELECT 1 FROM deleted WHERE Durum = N'TeslimEdildi')
         THROW 50051, N'Teslim edilmiş eşya silinemez.', 1;
 
-    -- silmeden once loga yaz (YeniDurum NULL = silindi)
+    -- once sil: FK hatasi (ornegin esyanin basvurusu varsa) olursa buradan cikilir, log yazilmaz
+    DELETE FROM BulunanEsya
+    WHERE BulunanEsyaID IN (SELECT BulunanEsyaID FROM deleted);
+
+    -- silme basariliysa loga yaz (YeniDurum NULL = silindi)
+    -- deleted tablosu silinen satirlari tutmaya devam ettigi icin buradan okunabilir
     INSERT INTO IslemLog (TabloAdi, KayitID, EskiDurum, YeniDurum)
     SELECT 'BulunanEsya', BulunanEsyaID, Durum, NULL
     FROM deleted;
-
-    DELETE FROM BulunanEsya
-    WHERE BulunanEsyaID IN (SELECT BulunanEsyaID FROM deleted);
 END;
 GO

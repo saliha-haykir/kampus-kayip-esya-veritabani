@@ -50,7 +50,21 @@ function yol(fn) {
   };
 }
 
-const bos = (d) => (d === '' || d === undefined ? null : d); // boş değeri NULL yap
+// Boş ya da sadece boşluktan oluşan değeri NULL yapar, metnin başındaki/sonundaki boşlukları siler
+const bos = (d) => {
+  if (d === undefined || d === null) return null;
+  if (typeof d === 'string') return d.trim() === '' ? null : d.trim();
+  return d;
+};
+
+// Formdan gelen AktifMi -> BIT. Gönderilmezse null döner (eski değer korunur).
+function bitCevir(d) {
+  const deger = bos(d);
+  if (deger === null) return null;
+  if ([true, 1, '1', 'true'].includes(deger)) return true;
+  if ([false, 0, '0', 'false'].includes(deger)) return false;
+  throw new HttpHata(400, 'AktifMi değeri 1/0 ya da true/false olmalıdır.');
+}
 
 // Zorunlu alanlar boşsa 400
 function zorunlu(govde, alanlar) {
@@ -85,12 +99,12 @@ router.get('/kullanicilar', yol((req) => {
 function kullaniciParametre(b) {
   zorunlu(b, ['TcNo', 'Ad', 'Soyad', 'Eposta', 'Rol']);
   return {
-    TcNo: [sql.Char(11), b.TcNo],
+    TcNo: [sql.Char(11), bos(b.TcNo)],
     OkulNo: [sql.VarChar(15), bos(b.OkulNo)],
-    Ad: [sql.NVarChar(50), b.Ad],
-    Soyad: [sql.NVarChar(50), b.Soyad],
-    Eposta: [sql.NVarChar(100), b.Eposta],
-    Rol: [sql.NVarChar(20), b.Rol]
+    Ad: [sql.NVarChar(50), bos(b.Ad)],
+    Soyad: [sql.NVarChar(50), bos(b.Soyad)],
+    Eposta: [sql.NVarChar(100), bos(b.Eposta)],
+    Rol: [sql.NVarChar(20), bos(b.Rol)]
   };
 }
 
@@ -129,25 +143,28 @@ router.get('/personel/mesaide', yol(() => sorgu(
 function personelParametre(b) {
   zorunlu(b, ['TcNo', 'Ad', 'Soyad', 'MesaiBaslangic', 'MesaiBitis']);
   return {
-    TcNo: [sql.Char(11), b.TcNo],
-    Ad: [sql.NVarChar(50), b.Ad],
-    Soyad: [sql.NVarChar(50), b.Soyad],
-    MesaiBaslangic: [sql.VarChar(8), b.MesaiBaslangic],   // "08:00" -> TIME'a SQL çevirir
-    MesaiBitis: [sql.VarChar(8), b.MesaiBitis]
+    TcNo: [sql.Char(11), bos(b.TcNo)],
+    Ad: [sql.NVarChar(50), bos(b.Ad)],
+    Soyad: [sql.NVarChar(50), bos(b.Soyad)],
+    MesaiBaslangic: [sql.VarChar(8), bos(b.MesaiBaslangic)],   // "08:00" -> TIME'a SQL çevirir
+    MesaiBitis: [sql.VarChar(8), bos(b.MesaiBitis)]
   };
 }
 
-router.post('/personel', yol((req) => sorgu(
-  `INSERT INTO Personel (TcNo, Ad, Soyad, MesaiBaslangic, MesaiBitis)
-   VALUES (@TcNo, @Ad, @Soyad, @MesaiBaslangic, @MesaiBitis);
-   SELECT CAST(SCOPE_IDENTITY() AS INT) AS PersonelID;`,
-  personelParametre(req.body)
-)));
+router.post('/personel', yol((req) => {
+  const aktif = bitCevir(req.body.AktifMi);   // formda "Pasif" seçildiyse 0 kaydedilir
+  return sorgu(
+    `INSERT INTO Personel (TcNo, Ad, Soyad, MesaiBaslangic, MesaiBitis, AktifMi)
+     VALUES (@TcNo, @Ad, @Soyad, @MesaiBaslangic, @MesaiBitis, @AktifMi);
+     SELECT CAST(SCOPE_IDENTITY() AS INT) AS PersonelID;`,
+    { AktifMi: [sql.Bit, aktif === null ? true : aktif], ...personelParametre(req.body) }   // gönderilmezse aktif
+  );
+}));
 
 router.put('/personel/:id', yol((req) => {
   const b = req.body;
-  // AktifMi gönderilmezse eski değeri kalsın
-  const aktif = bos(b.AktifMi) === null ? null : (b.AktifMi === true || b.AktifMi === 1 || b.AktifMi === '1');
+  // AktifMi gönderilmezse eski değeri kalsın ('true' / '1' / 1 / true -> aktif)
+  const aktif = bitCevir(b.AktifMi);
   return sorgu(
     `IF NOT EXISTS (SELECT 1 FROM Personel WHERE PersonelID = @ID)
          THROW 50044, N'Personel bulunamadı.', 1;
@@ -173,7 +190,7 @@ router.get('/kategoriler', yol(() => sorgu('SELECT * FROM vw_KategoriHiyerarsi O
 function kategoriParametre(b) {
   zorunlu(b, ['KategoriAdi']);
   return {
-    KategoriAdi: [sql.NVarChar(50), b.KategoriAdi],
+    KategoriAdi: [sql.NVarChar(50), bos(b.KategoriAdi)],
     UstKategoriID: [sql.Int, bos(b.UstKategoriID)]
   };
 }
@@ -204,8 +221,8 @@ router.get('/konumlar', yol(() => sorgu('SELECT * FROM vw_KonumIstatistik ORDER 
 function konumParametre(b) {
   zorunlu(b, ['BinaAdi', 'YerAdi']);
   return {
-    BinaAdi: [sql.NVarChar(100), b.BinaAdi],
-    YerAdi: [sql.NVarChar(100), b.YerAdi]
+    BinaAdi: [sql.NVarChar(100), bos(b.BinaAdi)],
+    YerAdi: [sql.NVarChar(100), bos(b.YerAdi)]
   };
 }
 

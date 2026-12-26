@@ -10,8 +10,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api', require('./routes/ilayda'));   // İlayda: kullanıcı, personel, kategori, konum, log
 app.use('/api', require('./routes/esra'));     // Esra: ilan, eşya, depo/raf, eşleşme
-app.use('/api', require('./routes/basvuru'));   // Saliha: başvuru
-app.use('/api', require('./routes/teslim'));    // Saliha: teslim
+app.use('/api/basvurular', require('./routes/basvuru'));   // Saliha: başvuru
+app.use('/api/teslim', require('./routes/teslim'));        // Saliha: teslim
 
 // tanımsız API adresi
 app.use('/api', (req, res) => res.status(404).json({ hata: 'Böyle bir API adresi yok.' }));

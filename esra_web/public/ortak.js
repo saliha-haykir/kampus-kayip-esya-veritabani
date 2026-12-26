@@ -2,22 +2,23 @@
 
 // Menü: her kişi kendi sayfasını buraya ekler
 const MENU = [
-  ['index.html', 'Ana Sayfa'],
-  ['ilanlar.html', 'Kayıp İlanları'],
-  ['esyalar.html', 'Bulunan Eşyalar'],
-  ['depolar.html', 'Depo / Raf'],
-  ['eslesme.html', 'Eşleşme Öner'],
-  ['kullanicilar.html', 'Kullanıcılar'],    // İlayda
-  ['personel.html', 'Personel'],            // İlayda
-  ['tanimlar.html', 'Kategori / Konum'],    // İlayda
-  ['loglar.html', 'İşlem Logları'],         // İlayda
-  ['saliha/basvurular.html', 'Başvurular'],        // Saliha
-  ['saliha/basvuru-yeni.html', 'Yeni Başvuru'],    // Saliha
-  ['saliha/teslim.html', 'Teslim'],                // Saliha
+  ['/index.html', 'Ana Sayfa'],
+  ['/ilanlar.html', 'Kayıp İlanları'],
+  ['/esyalar.html', 'Bulunan Eşyalar'],
+  ['/depolar.html', 'Depo / Raf'],
+  ['/eslesme.html', 'Eşleşme Öner'],
+  ['/kullanicilar.html', 'Kullanıcılar'],    // İlayda
+  ['/personel.html', 'Personel'],            // İlayda
+  ['/tanimlar.html', 'Kategori / Konum'],    // İlayda
+  ['/loglar.html', 'İşlem Logları'],         // İlayda
+  ['/saliha/basvurular.html', 'Başvurular'],        // Saliha
+  ['/saliha/basvuru-yeni.html', 'Yeni Başvuru'],    // Saliha
+  ['/saliha/teslim.html', 'Teslim'],                // Saliha
 ];
 
+// Linkler / ile basliyor, boylece /saliha/ altindaki sayfalardan da dogru adrese gider
 function menuYaz() {
-  const sayfa = location.pathname.split('/').pop() || 'index.html';
+  const sayfa = location.pathname === '/' ? '/index.html' : location.pathname;
   document.getElementById('menu').innerHTML = MENU
     .map(([url, ad]) => `<a href="${url}" class="${url === sayfa ? 'aktif' : ''}">${ad}</a>`)
     .join('');

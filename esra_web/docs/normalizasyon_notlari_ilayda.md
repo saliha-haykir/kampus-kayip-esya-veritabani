@@ -7,7 +7,7 @@
 | Kategori — Kategori (üst kategorisidir) | 1 : N | `Kategori.UstKategoriID` (kendi tablosuna FK, NULL = ana kategori) |
 | Personel — Depo (sorumludur) | 1 : N | `Depo.SorumluPersonelID` |
 | Personel — BulunanEsya (teslim alır) | 1 : N | `BulunanEsya.TeslimAlanPersonelID` |
-| Personel — Basvuru (inceler) | 1 : N | `Basvuru.IncelemeyenPersonelID` (NULL olabilir) |
+| Personel — Basvuru (inceler) | 1 : N | `Basvuru.InceleyenPersonelID` (NULL olabilir) |
 | Personel — Teslim (teslim eder) | 1 : N | `Teslim.TeslimEdenPersonelID` |
 | Kullanici — KayipIlani / BulunanEsya / Basvuru | 1 : N | ilgili tablolarda `KullaniciID` / `BulanKullaniciID` |
 | Konum — KayipIlani / BulunanEsya | 1 : N | `KayipKonumID` / `BulunduguKonumID` |
@@ -43,5 +43,5 @@
 
 ## 5. Kısıtlar
 
-- `CHECK`: TC 11 hane ve sadece rakam, e-posta biçimi, Rol değerleri, öğrenciyse okul no zorunlu, mesai bitişi başlangıçtan sonra, kategori kendi üst kategorisi olamaz.
+- `CHECK`: TC 11 hane ve sadece rakam, e-posta biçimi, Rol değerleri, öğrenciyse okul no zorunlu, mesai bitişi başlangıçtan sonra, kategori kendi üst kategorisi olamaz. Ad, soyad, kategori adı, bina ve yer adı gibi metinler sadece boşluktan oluşamaz (`LEN(LTRIM(RTRIM(...))) > 0`).
 - `OkulNo` NULL olabildiği için `UNIQUE` kısıtı yerine filtreli benzersiz index (`WHERE OkulNo IS NOT NULL`) kullanıldı; `UNIQUE` kısıtı sadece bir NULL'a izin verir.

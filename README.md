@@ -4,7 +4,14 @@ Bu klasör projenin Node.js (Express) API ve HTML/CSS/JS arayüz dosyalarını i
 
 ## Kurulum ve Çalıştırma
 
-Önce kök dizindeki SQL dosyaları ana `README.md` dosyasındaki sırayla SQL Server üzerinde çalıştırılmış olmalıdır.
+Önce SQL Server'da `CREATE DATABASE KayipEsyaBurosu;` ile veri tabanı oluşturulur, sonra kök dizindeki SQL dosyaları şu sırayla çalıştırılır:
+
+1. `01_tables_ilayda.sql` → `01_tables_esra.sql` → `01_tables_saliha.sql`
+2. `02_triggers_ilayda.sql` → `02_sp_EslesmeOner.sql` → `02_sp_TeslimEt.sql`
+3. `04_queries_views_ilayda.sql` → `04_queries_views_esra.sql` → `04_sorgular.sql`
+4. (İsteğe bağlı testler) `03_test_trigger_ilayda.sql`, `03_test_eslesme.sql`, `03_test_teslim.sql`
+
+Aşağıdaki adımlar `esra_web` klasöründe yapılır.
 
 1. Bu klasörde paketleri yükleyin:
    ```bash
@@ -23,12 +30,12 @@ Bu klasör projenin Node.js (Express) API ve HTML/CSS/JS arayüz dosyalarını i
 
 - `server.js`: Express sunucusu ve `/api` yönlendirmeleri (`dotenv` burada yüklenir)
 - `db.js`: `.env` dosyasından okunan bilgilerle ortak SQL Server bağlantısı
-- `routes/`: Modül API dosyaları (`esra.js`, `ilayda.js`; Saliha'nın dosyası eklenecek)
-- `public/`: Web sayfaları, `ortak.js` ve `style.css`
+- `routes/`: Modül API dosyaları (`esra.js`, `ilayda.js`, Saliha'nın `basvuru.js` ve `teslim.js` dosyaları)
+- `public/`: Web sayfaları, `ortak.js` ve `style.css` (Saliha'nın sayfaları `public/saliha/` içinde)
 - `docs/`: Normalizasyon notları
 
 ## Modüller
 
 - **Esra:** Kayıp İlanları, Bulunan Eşyalar, Depo / Raf, Eşleşme Önerisi (`sp_EslesmeOner`)
 - **İlayda:** Kullanıcılar, Personel, Kategori / Konum, İşlem Logları
-- **Saliha:** Başvurular ve Teslim *(eklenince `server.js` ve `public/ortak.js` içindeki yorum satırları açılacak)*
+- **Saliha:** Başvurular, Yeni Başvuru ve Teslim (sayfalar `public/saliha/` klasöründe, `http://localhost:3000/saliha/basvurular.html` adresinden açılır)
