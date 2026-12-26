@@ -17,13 +17,13 @@ function hata(res, err) {
 const SECIM = `
   SELECT b.BasvuruID, b.KullaniciID, k.Ad + N' ' + k.Soyad AS BasvuranKisi,
          b.BulunanEsyaID, e.Baslik AS Esya, b.KayipIlaniID, b.Aciklama, b.Durum,
-         b.OlusturmaTarihi, b.IncelemeyenPersonelID,
-         p.Ad + N' ' + p.Soyad AS IncelemeyenPersonel, b.IncelemeTarihi,
+         b.OlusturmaTarihi, b.InceleyenPersonelID,
+         p.Ad + N' ' + p.Soyad AS InceleyenPersonel, b.IncelemeTarihi,
          t.TeslimID, t.TeslimTarihi, t.Notlar
   FROM Basvuru b
   JOIN Kullanici   k ON k.KullaniciID   = b.KullaniciID
   JOIN BulunanEsya e ON e.BulunanEsyaID = b.BulunanEsyaID
-  LEFT JOIN Personel p ON p.PersonelID  = b.IncelemeyenPersonelID
+  LEFT JOIN Personel p ON p.PersonelID  = b.InceleyenPersonelID
   LEFT JOIN Teslim   t ON t.BasvuruID   = b.BasvuruID`;
 
 async function varMi(pool, id) {
@@ -103,7 +103,7 @@ router.put('/:id/durum', async (req, res) => {
   try {
     const pool = await getPool();
     const r = await pool.request().input('id', sql.Int, id).input('d', sql.NVarChar(20), durum).input('p', sql.Int, personelId)
-      .query(`UPDATE Basvuru SET Durum = @d, IncelemeyenPersonelID = @p, IncelemeTarihi = SYSDATETIME()
+      .query(`UPDATE Basvuru SET Durum = @d, InceleyenPersonelID = @p, IncelemeTarihi = SYSDATETIME()
               WHERE BasvuruID = @id AND Durum = N'Beklemede'`);
     if (r.rowsAffected[0] === 0) {
       return (await varMi(pool, id))

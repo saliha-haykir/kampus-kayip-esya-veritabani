@@ -7,7 +7,7 @@
 | Kategori — Kategori (üst kategorisidir) | 1 : N | `Kategori.UstKategoriID` (kendi tablosuna FK, NULL = ana kategori) |
 | Personel — Depo (sorumludur) | 1 : N | `Depo.SorumluPersonelID` |
 | Personel — BulunanEsya (teslim alır) | 1 : N | `BulunanEsya.TeslimAlanPersonelID` |
-| Personel — Basvuru (inceler) | 1 : N | `Basvuru.IncelemeyenPersonelID` (NULL olabilir) |
+| Personel — Basvuru (inceler) | 1 : N | `Basvuru.InceleyenPersonelID` (NULL olabilir) |
 | Personel — Teslim (teslim eder) | 1 : N | `Teslim.TeslimEdenPersonelID` |
 | Kullanici — KayipIlani / BulunanEsya / Basvuru | 1 : N | ilgili tablolarda `KullaniciID` / `BulanKullaniciID` |
 | Konum — KayipIlani / BulunanEsya | 1 : N | `KayipKonumID` / `BulunduguKonumID` |
