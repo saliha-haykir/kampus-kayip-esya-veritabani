@@ -1,10 +1,6 @@
 -- =====================================================
 -- Sorgular, View'lar, Function, Index karsilastirmasi (Saliha)
 -- Moduller: Basvuru ve Teslim
--- Her bolumu AYRI AYRI sec (mavi olsun) ve F5 ile calistir.
--- Gerektirir: 01, 00/01b, 01c dosyalari ve 02_sp_TeslimEt.sql
--- =====================================================
-
 -- =====================================================
 -- BOLUM 1: CRUD
 -- =====================================================
@@ -41,18 +37,15 @@ SELECT b.BasvuruID,
        k.Ad + N' ' + k.Soyad          AS BasvuranKisi,
        e.Baslik                       AS Esya,
        b.Durum,
-       p.Ad + N' ' + p.Soyad          AS IncelemeyenPersonel,
+       p.Ad + N' ' + p.Soyad          AS InceleyenPersonel,
        t.TeslimTarihi
 FROM Basvuru b
 JOIN Kullanici    k ON k.KullaniciID    = b.KullaniciID
 JOIN BulunanEsya  e ON e.BulunanEsyaID  = b.BulunanEsyaID
-LEFT JOIN Personel p ON p.PersonelID    = b.IncelemeyenPersonelID
+LEFT JOIN Personel p ON p.PersonelID    = b.InceleyenPersonelID
 LEFT JOIN Teslim   t ON t.BasvuruID     = b.BasvuruID
 ORDER BY b.BasvuruID;
 
--- Esra'nin BulunanEsya tablosunda KategoriID gelince su iki satiri ekleyebilirsin:
---   JOIN Kategori kt ON kt.KategoriID = e.KategoriID   (FROM kismina)
---   kt.KategoriAdi AS Kategori                         (SELECT kismina)
 GO
 
 -- =====================================================
