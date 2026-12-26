@@ -9,7 +9,7 @@ const tamSayi = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v)
 function hata(res, err) {
   const no = err.number || (err.originalError && err.originalError.info && err.originalError.info.number);
   if (no === 2627 || no === 2601) return res.status(409).json({ hata: 'Bu kullanici bu esya icin zaten basvuru yapmis.' });
-  if (no === 547) return res.status(400).json({ hata: 'Gecersiz ID ya da kisit ihlali (kullanici, esya veya personel bulunamadi).' });
+  if (no === 547) return res.status(400).json({ hata: 'Gecersiz ID ya da kisit ihlali (kullanici, esya, ilan veya personel bulunamadi).' });
   console.error(err);
   return res.status(500).json({ hata: 'Sunucu hatasi.' });
 }
@@ -31,16 +31,22 @@ async function varMi(pool, id) {
   return r.recordset.length > 0;
 }
 
-// Form listeleri (kullanici, esya, personel)  -- /:id'den ONCE tanimli olmali
+// Form listeleri (kullanici, esya, personel, acik kayip ilanlari)  -- /:id'den ONCE tanimli olmali
 router.get('/secenekler', async (req, res) => {
   try {
     const pool = await getPool();
-    const [k, e, p] = await Promise.all([
+    const [k, e, p, i] = await Promise.all([
       pool.request().query("SELECT KullaniciID, Ad + N' ' + Soyad AS AdSoyad FROM Kullanici ORDER BY Ad"),
       pool.request().query("SELECT BulunanEsyaID, Baslik FROM BulunanEsya WHERE Durum <> N'TeslimEdildi' ORDER BY Baslik"),
       pool.request().query("SELECT PersonelID, Ad + N' ' + Soyad AS AdSoyad FROM Personel WHERE AktifMi = 1 ORDER BY Ad"),
+      pool.request().query("SELECT KayipIlaniID, Baslik FROM KayipIlani WHERE Durum = N'Acik' ORDER BY Baslik"),
     ]);
-    res.json({ kullanicilar: k.recordset, esyalar: e.recordset, personeller: p.recordset });
+    res.json({
+      kullanicilar: k.recordset,
+      esyalar: e.recordset,
+      personeller: p.recordset,
+      ilanlar: i.recordset,
+    });
   } catch (err) { hata(res, err); }
 });
 
@@ -102,6 +108,11 @@ router.put('/:id/durum', async (req, res) => {
     return res.status(400).json({ hata: 'durum (Onaylandi veya Reddedildi) ve personelId gerekli.' });
   try {
     const pool = await getPool();
+    const personel = await pool.request().input('p', sql.Int, personelId)
+      .query('SELECT AktifMi FROM Personel WHERE PersonelID = @p');
+    if (!personel.recordset.length || !personel.recordset[0].AktifMi)
+      return res.status(400).json({ hata: 'Gecersiz veya pasif personel.' });
+
     const r = await pool.request().input('id', sql.Int, id).input('d', sql.NVarChar(20), durum).input('p', sql.Int, personelId)
       .query(`UPDATE Basvuru SET Durum = @d, IncelemeyenPersonelID = @p, IncelemeTarihi = SYSDATETIME()
               WHERE BasvuruID = @id AND Durum = N'Beklemede'`);
@@ -132,3 +143,4 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
+
