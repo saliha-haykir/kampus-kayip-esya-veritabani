@@ -33,7 +33,7 @@ SELECT b.BasvuruID, b.Durum AS BasvuruDurum, e.Durum AS EsyaDurum, i.Durum AS Il
        (SELECT COUNT(*) FROM Teslim t WHERE t.BasvuruID = b.BasvuruID) AS TeslimSayisi
 FROM Basvuru b JOIN BulunanEsya e ON e.BulunanEsyaID = b.BulunanEsyaID
 LEFT JOIN KayipIlani i ON i.KayipIlaniID = b.KayipIlaniID ORDER BY b.BasvuruID;
--- Ilayda'nin trigger'i varsa: SELECT TOP 5 * FROM IslemLog ORDER BY LogID DESC;
+-- Ilayda'nin trigger'i varsa: SELECT TOP 5 * FROM IslemLog ORDER BY IslemLogID  DESC;
 GO
 
 -- -----------------------------------------------------
