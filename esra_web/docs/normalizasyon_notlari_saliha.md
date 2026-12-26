@@ -13,7 +13,7 @@
 
 ## 2. İlişkisel şema
 
-* **Basvuru**(BasvuruID, KullaniciID → Kullanici, BulunanEsyaID → BulunanEsya, KayipIlaniID [NULL olabilir] → KayipIlani, Aciklama [NULL olabilir], Durum, OlusturmaTarihi, IncelemeyenPersonelID [NULL olabilir] → Personel, IncelemeTarihi [NULL olabilir]) — **UQ**(KullaniciID, BulunanEsyaID)
+* **Basvuru**(BasvuruID, KullaniciID → Kullanici, BulunanEsyaID → BulunanEsya, KayipIlaniID [NULL olabilir] → KayipIlani, Aciklama [NULL olabilir], Durum, OlusturmaTarihi, InceleyenPersonelID [NULL olabilir] → Personel, IncelemeTarihi [NULL olabilir]) — **UQ**(KullaniciID, BulunanEsyaID)
 * **Teslim**(TeslimID, BasvuruID [UQ] → Basvuru, TeslimEdenPersonelID → Personel, TeslimTarihi, Notlar [NULL olabilir])
 
 ## 3. Fonksiyonel bağımlılıklar
