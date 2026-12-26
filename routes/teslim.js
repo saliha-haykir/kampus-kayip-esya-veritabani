@@ -5,6 +5,11 @@ const router = express.Router();
 
 const tamSayi = (v) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null);
 
+// Demo modu durumu (saliha/teslim.html'de kutucugu gostermek/gizlemek icin)
+router.get('/demo', (req, res) => {
+  res.json({ demoModu: process.env.DEMO_MODU === '1' });
+});
+
 // Teslim listesi (vw_TeslimRaporu)
 router.get('/', async (req, res) => {
   try {
@@ -22,8 +27,17 @@ router.post('/', async (req, res) => {
   const basvuruId = tamSayi(req.body.basvuruId);
   const personelId = tamSayi(req.body.personelId);
   const notlar = String(req.body.notlar || '').trim().slice(0, 300) || null;
-  // Rollback gosterimi: sadece .env'de DEMO_MODU=1 ise calisir
-  const hataTesti = process.env.DEMO_MODU === '1' && req.body.hataTesti === true ? 1 : 0;
+  const demoAcik = process.env.DEMO_MODU === '1';
+
+  // Demo modu kapaliyken rollback test istegi gelirse gercek teslim (COMMIT) yapma
+  if (req.body.hataTesti === true && !demoAcik) {
+    return res.status(403).json({
+      hata: 'Demo modu kapali. Rollback testi su an devre disi (gercek teslim yapilmadi).',
+      geriAlindi: false,
+    });
+  }
+
+  const hataTesti = demoAcik && req.body.hataTesti === true ? 1 : 0;
   if (!basvuruId || !personelId)
     return res.status(400).json({ hata: 'basvuruId ve personelId gerekli.', geriAlindi: false });
   try {
@@ -46,3 +60,4 @@ router.post('/', async (req, res) => {
 });
 
 module.exports = router;
+
