@@ -39,7 +39,7 @@ SELECT p.PersonelID, p.TcNo, p.Ad, p.Soyad, p.Ad + N' ' + p.Soyad AS AdSoyad,
        p.AktifMi,
        (SELECT COUNT(*) FROM Depo        d WHERE d.SorumluPersonelID     = p.PersonelID) AS SorumluDepoSayisi,
        (SELECT COUNT(*) FROM BulunanEsya b WHERE b.TeslimAlanPersonelID  = p.PersonelID) AS TeslimAldigiEsya,
-       (SELECT COUNT(*) FROM Basvuru     v WHERE v.IncelemeyenPersonelID = p.PersonelID) AS InceledigiBasvuru,
+       (SELECT COUNT(*) FROM Basvuru     v WHERE v.InceleyenPersonelID = p.PersonelID) AS InceledigiBasvuru,
        (SELECT COUNT(*) FROM Teslim      t WHERE t.TeslimEdenPersonelID  = p.PersonelID) AS TeslimEttigiEsya
 FROM Personel p;
 GO
