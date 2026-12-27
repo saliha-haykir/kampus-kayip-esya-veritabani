@@ -11,7 +11,7 @@ Bu klasör projenin Node.js (Express) API ve HTML/CSS/JS arayüz dosyalarını i
 3. `04_queries_views_ilayda.sql` → `04_queries_views_esra.sql` → `04_sorgular.sql`
 4. (İsteğe bağlı testler) `03_test_trigger_ilayda.sql`, `03_test_eslesme.sql`, `03_test_teslim.sql`
 
-Aşağıdaki adımlar `esra_web` klasöründe yapılır.
+Aşağıdaki adımlar `web` klasöründe yapılır.
 
 1. Bu klasörde paketleri yükleyin:
    ```bash
