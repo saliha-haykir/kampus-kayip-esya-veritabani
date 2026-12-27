@@ -164,7 +164,7 @@ SELECT * FROM Konum;
 GO
 
 /*
-NORMALIZASYON (ayrintisi: esra_web/docs/normalizasyon_notlari_ilayda.md)
+NORMALIZASYON (ayrintisi: web/docs/normalizasyon_notlari_ilayda.md)
 1NF: Butun sutunlar atomik, tekrar eden grup yok (Ad ve Soyad ayri).
 2NF: PK'ler tek sutun (IDENTITY), bu yuzden kismi bagimlilik yok.
 3NF: Gecisli bagimlilik yok.
